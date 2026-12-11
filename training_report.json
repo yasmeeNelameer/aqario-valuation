@@ -1,0 +1,126 @@
+{
+  "sell": {
+    "cleaning": {
+      "rows_before_cleaning": 24534,
+      "rows_after_cleaning": 24405,
+      "rows_dropped": 129
+    },
+    "val_benchmarks": {
+      "Naive Median": {
+        "r2": -0.0822,
+        "mae": 11429953.0,
+        "mdae": 5550450.0,
+        "mape_pct": 92.61,
+        "medape_pct": 56.07,
+        "within_20_pct": 17.12
+      },
+      "Legacy 8-feat RF (raw price)": {
+        "r2": 0.8128,
+        "mae": 4792875.0,
+        "mdae": 2106289.0,
+        "mape_pct": 40.98,
+        "medape_pct": 19.73,
+        "within_20_pct": 50.27,
+        "fit_sec": 14.21
+      },
+      "Ridge (log-price)": {
+        "r2": -7.4513,
+        "mae": 9242236.0,
+        "mdae": 2797964.0,
+        "mape_pct": 50.37,
+        "medape_pct": 28.58,
+        "within_20_pct": 36.67,
+        "fit_sec": 0.18
+      },
+      "RandomForest v2 (log-price)": {
+        "r2": 0.8013,
+        "mae": 4584498.0,
+        "mdae": 1913947.0,
+        "mape_pct": 34.57,
+        "medape_pct": 19.17,
+        "within_20_pct": 51.5,
+        "fit_sec": 4.37
+      },
+      "HGB v2 (log price/sqm)": {
+        "r2": 0.8274,
+        "mae": 4292092.0,
+        "mdae": 1850945.0,
+        "mape_pct": 31.23,
+        "medape_pct": 18.43,
+        "within_20_pct": 53.85,
+        "fit_sec": 4.82
+      }
+    },
+    "test_metrics": {
+      "r2": 0.8205,
+      "mae": 4368190.0,
+      "mdae": 1822076.0,
+      "mape_pct": 30.1,
+      "medape_pct": 18.37,
+      "within_20_pct": 53.48,
+      "interval_coverage_pct": 63.7
+    }
+  },
+  "rent": {
+    "cleaning": {
+      "rows_before_cleaning": 22818,
+      "rows_after_cleaning": 22633,
+      "rows_dropped": 185
+    },
+    "val_benchmarks": {
+      "Naive Median": {
+        "r2": -0.1176,
+        "mae": 163507.0,
+        "mdae": 50000.0,
+        "mape_pct": 95.35,
+        "medape_pct": 65.74,
+        "within_20_pct": 16.61
+      },
+      "Legacy 8-feat RF (raw price)": {
+        "r2": 0.8465,
+        "mae": 60705.0,
+        "mdae": 19013.0,
+        "mape_pct": 40.82,
+        "medape_pct": 22.43,
+        "within_20_pct": 46.23,
+        "fit_sec": 11.55
+      },
+      "Ridge (log-price)": {
+        "r2": -2.9223,
+        "mae": 129941.0,
+        "mdae": 24506.0,
+        "mape_pct": 52.48,
+        "medape_pct": 31.62,
+        "within_20_pct": 32.71,
+        "fit_sec": 0.12
+      },
+      "RandomForest v2 (log-price)": {
+        "r2": 0.8776,
+        "mae": 53903.0,
+        "mdae": 15707.0,
+        "mape_pct": 31.91,
+        "medape_pct": 19.79,
+        "within_20_pct": 50.29,
+        "fit_sec": 4.0
+      },
+      "HGB v2 (log price/sqm)": {
+        "r2": 0.8905,
+        "mae": 50844.0,
+        "mdae": 15029.0,
+        "mape_pct": 29.05,
+        "medape_pct": 19.15,
+        "within_20_pct": 51.74,
+        "fit_sec": 3.58
+      }
+    },
+    "test_metrics": {
+      "r2": 0.8785,
+      "mae": 46561.0,
+      "mdae": 14566.0,
+      "mape_pct": 28.44,
+      "medape_pct": 18.4,
+      "within_20_pct": 53.55,
+      "interval_coverage_pct": 64.0
+    }
+  }
+}
