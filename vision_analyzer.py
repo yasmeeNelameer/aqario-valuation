@@ -58,7 +58,12 @@ FINISHING_LEVELS: dict[str, dict[str, Any]] = {
     },
 }
 
-GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"]
+GEMINI_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-flash-latest",
+    "gemini-3-flash-preview",
+]
 
 ANALYSIS_PROMPT = """You are a senior Egyptian real-estate appraiser for Aqario (عقاريو).
 Inspect the uploaded property photo(s) carefully and return ONLY a valid JSON object matching this exact schema:
@@ -193,8 +198,9 @@ def analyze_property_images(
             if not candidates:
                 last_err = "Empty model response"
                 continue
-            text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-            text = text.strip()
+            resp_parts = candidates[0].get("content", {}).get("parts") or []
+            text_parts = [p.get("text", "") for p in resp_parts if p.get("text") and not p.get("thought")]
+            text = (text_parts[-1] if text_parts else "").strip()
             if text.startswith("```"):
                 text = text.strip("`").lstrip("json").strip()
             parsed = json.loads(text)
