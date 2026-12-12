@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY api.py model_loader.py options_v2.json ./
+COPY api.py model_loader.py vision_analyzer.py options_v2.json ./
 COPY model_parts ./model_parts
 
 EXPOSE 8000

@@ -1,12 +1,13 @@
 import json
+import os
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
 
 from model_loader import load_model_artifact
+from vision_analyzer import FINISHING_LEVELS, analyze_property_images
 
 BASE_DIR = Path(__file__).resolve().parent
 OPTIONS_PATH = BASE_DIR / "options_v2.json"
@@ -49,15 +50,31 @@ PROPERTY_TYPE_AR = {
     "Staff Accommodation": "سكن موظفين",
 }
 
+FINISHING_ORDER = ["core_and_shell", "semi_finished", "standard", "super_lux", "ultra_lux"]
+
 COPY = {
     "ar": {
         "brand_sub": "تقييم عقارات مصر",
         "eyebrow": "مؤشر القيمة السوقية · 27 محافظة + الساحل الشمالي",
         "headline": "اكتشف القيمة السوقية الحقيقية لأي عقار في مصر",
-        "subtitle": "تقدير فوري ودقيق لأسعار البيع والإيجار الشهري مبني على بيانات السوق المصري الفعلية، مع سعر المتر والنطاق السعري العادل.",
+        "subtitle": "تقدير فوري ودقيق لأسعار البيع والإيجار الشهري مبني على بيانات السوق المصري الفعلية، مع تحليل بصري للصور وسعر المتر والنطاق السعري العادل.",
         "mode_label": "نوع المعاملة",
         "sell": "شراء / بيع",
         "rent": "إيجار شهري",
+        "sec_photos": "تحليل صور العقار (اختياري)",
+        "photos_hint": "ارفعي صورة أو حتى 3 صور للعقار ليقوم الذكاء الاصطناعي بتحديد مستوى التشطيب والفرش والمرافق وتعديل السعر تلقائياً.",
+        "upload_label": "اختاري صور العقار (JPG / PNG / WebP)",
+        "analyze_btn": "تحليل الصور وتحديث التقييم",
+        "clear_btn": "إلغاء تحليل الصور",
+        "analyzing": "جاري تحليل الصور وتقييم التشطيب...",
+        "key_expander": "إعداد مفتاح التحليل البصري (Gemini API Key)",
+        "key_placeholder": "الصقي مفتاح Gemini API هنا للتجربة...",
+        "key_help": "احصلي على مفتاح مجاني بدون كارت من aistudio.google.com/apikey — وعند النشر أضيفيه في Streamlit Secrets باسم GEMINI_API_KEY.",
+        "err_no_key": "لتحليل الصور، أضيفي مفتاح GEMINI_API_KEY في إعدادات Streamlit Secrets أو في خانة المفتاح أعلاه.",
+        "err_not_prop": "الصورة المرفوعة لا تبدو كصورة لعقار — يرجى رفع صورة واضحة للغرف أو الواجهة أو التشطيب.",
+        "err_quota": "تم تجاوز الحد المجاني المؤقت لمفتاح Gemini API — حاولي بعد دقيقة أو استخدمي مفتاحاً آخر.",
+        "err_invalid_key": "مفتاح Gemini API غير صالح — تأكدي من نسخه بشكل صحيح.",
+        "err_generic": "تعذّر تحليل الصورة حالياً — حاولي مرة أخرى.",
         "sec_location": "الموقع",
         "sec_specs": "مواصفات العقار",
         "sec_amenities": "المرافق والكماليات",
@@ -69,21 +86,23 @@ COPY = {
         "standalone": "عمارة مستقلة (خارج كمبوند)",
         "geo_note": "تقدير استرشادي يعتمد على الموقع الجغرافي والمسافة لعدم توفر إعلانات كافية لهذه المحافظة في قاعدة البيانات.",
         "prop_type": "نوع العقار",
+        "finishing": "مستوى التشطيب",
         "size": "المساحة (م²)",
         "bedrooms": "غرف النوم",
         "bathrooms": "الحمامات",
         "furnished": "العقار مفروش",
-        "cta": "احسب القيمة السوقية",
+        "cta": "تحديث التقييم السوقي",
         "val_eyebrow": "التقييم السوقي التقديري",
-        "val_placeholder_title": "ملخص العقار المختار",
-        "val_placeholder_desc": "اختاري مواصفات العقار من النموذج ثم اضغطي على «احسب القيمة السوقية» لعرض التقدير الكامل وسعر المتر والنطاق السعري.",
         "range_label": "النطاق السعري العادل في السوق",
         "range_min": "الحد الأدنى",
         "range_mid": "المتوقع",
         "range_max": "الحد الأعلى",
         "price_sqm": "سعر المتر التقديري",
         "dist_cairo": "المسافة عن وسط القاهرة",
-        "amenities_count": "المرافق المختارة",
+        "vision_badge_title": "تقييم التشطيب من الصور",
+        "vision_score_lbl": "درجة التشطيب",
+        "base_vs_adj": "السعر الأساسي قبل معامل التشطيب",
+        "amenities_count": "مرافق مختارة",
         "furnished_yes": "مفروش",
         "furnished_no": "غير مفروش",
         "currency": "ج.م",
@@ -96,7 +115,7 @@ COPY = {
         "r2_label": "معامل الدقة (R²)",
         "medape_label": "الخطأ الوسيط",
         "cov_label": "تغطية النطاق السعري",
-        "method_note": "يعتمد التقييم على نموذج Gradient Boosting المدرّب على سعر المتر المربع عبر آلاف الإعلانات الموثّقة في السوق المصري.",
+        "method_note": "يعتمد التقييم على نموذج Gradient Boosting المدرّب على سعر المتر المربع عبر آلاف الإعلانات في السوق المصري، مع تحليل بصري اختياري للصور لتحديد جودة التشطيب.",
         "geo_tag": "تقدير جغرافي",
         "rooms_fmt": "{bed} نوم · {bath} حمام",
     },
@@ -104,10 +123,24 @@ COPY = {
         "brand_sub": "Egypt Real Estate Valuation",
         "eyebrow": "MARKET VALUATION INDEX · ALL 27 GOVERNORATES + NORTH COAST",
         "headline": "Discover the true market value of any property in Egypt",
-        "subtitle": "Instant, data-backed sale and monthly rent estimates across Egypt, complete with price per m² and fair market range.",
+        "subtitle": "Instant, data-backed sale and monthly rent estimates across Egypt, with optional AI photo finishing analysis, price per m², and fair market range.",
         "mode_label": "Listing Type",
         "sell": "Buy / Sale",
         "rent": "Monthly Rent",
+        "sec_photos": "Property Photo Analysis (Optional)",
+        "photos_hint": "Upload 1–3 photos of the property so AI detects finishing level, furnishing, and visible amenities to refine your valuation.",
+        "upload_label": "Upload property photos (JPG / PNG / WebP)",
+        "analyze_btn": "Analyze Photos & Refine Valuation",
+        "clear_btn": "Clear Photo Analysis",
+        "analyzing": "Inspecting photos and evaluating finishing...",
+        "key_expander": "Configure Vision API Key (Gemini)",
+        "key_placeholder": "Paste your Gemini API key here...",
+        "key_help": "Get a free key (no card required) at aistudio.google.com/apikey — for deployment, add GEMINI_API_KEY in Streamlit Secrets.",
+        "err_no_key": "To analyze photos, configure GEMINI_API_KEY in Streamlit Secrets or enter your key above.",
+        "err_not_prop": "The uploaded image does not appear to be a property photo — please upload a clear interior or exterior view.",
+        "err_quota": "Gemini API free quota temporarily exceeded — please retry shortly or use another key.",
+        "err_invalid_key": "Invalid Gemini API key — please verify the key and try again.",
+        "err_generic": "Could not analyze the photo right now — please try again.",
         "sec_location": "Location",
         "sec_specs": "Property Details",
         "sec_amenities": "Amenities & Features",
@@ -119,21 +152,23 @@ COPY = {
         "standalone": "Standalone Building",
         "geo_note": "Indicative geographic estimate — limited direct listings are available for this governorate in the training dataset.",
         "prop_type": "Property Type",
+        "finishing": "Finishing Level",
         "size": "Area (m²)",
         "bedrooms": "Bedrooms",
         "bathrooms": "Bathrooms",
         "furnished": "Furnished",
-        "cta": "Estimate Market Value",
+        "cta": "Update Market Valuation",
         "val_eyebrow": "ESTIMATED MARKET VALUE",
-        "val_placeholder_title": "Selected Property Overview",
-        "val_placeholder_desc": "Configure the property specifications and click “Estimate Market Value” to view the full valuation, price per m², and market range.",
         "range_label": "Fair Market Price Range",
         "range_min": "Lower bound",
         "range_mid": "Estimated",
         "range_max": "Upper bound",
         "price_sqm": "Estimated Price / m²",
         "dist_cairo": "Distance from Central Cairo",
-        "amenities_count": "Selected Amenities",
+        "vision_badge_title": "Visual Finishing Assessment",
+        "vision_score_lbl": "Finishing Score",
+        "base_vs_adj": "Base market value before finishing adjustment",
+        "amenities_count": "amenities",
         "furnished_yes": "Furnished",
         "furnished_no": "Unfurnished",
         "currency": "EGP",
@@ -146,7 +181,7 @@ COPY = {
         "r2_label": "R² Score",
         "medape_label": "Median Error",
         "cov_label": "Range Coverage",
-        "method_note": "Powered by a log price-per-m² Gradient Boosting model trained on verified Egyptian property listings with quantile range estimation.",
+        "method_note": "Powered by a log price-per-m² Gradient Boosting model trained on verified Egyptian property listings, optionally refined by Vision AI finishing analysis.",
         "geo_tag": "Geographic est.",
         "rooms_fmt": "{bed} Bed · {bath} Bath",
     },
@@ -158,6 +193,16 @@ def load_artifacts():
     artifact = load_model_artifact(BASE_DIR)
     options = json.loads(OPTIONS_PATH.read_text(encoding="utf-8"))
     return artifact, options
+
+
+def resolve_gemini_key() -> str:
+    try:
+        secret_key = st.secrets.get("GEMINI_API_KEY", "")
+        if secret_key:
+            return str(secret_key).strip()
+    except Exception:
+        pass
+    return (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
 
 
 def format_short_price(val: float, lang: str) -> str:
@@ -174,20 +219,21 @@ def format_short_price(val: float, lang: str) -> str:
     return f"{val:,.0f} EGP"
 
 
-def predict_price(bundle: dict, row: pd.DataFrame) -> tuple[float, float, float]:
+def predict_price(bundle: dict, row: pd.DataFrame, finishing_multiplier: float = 1.0) -> tuple[float, float, float, float]:
     size = float(row["size"].iloc[0])
     if bundle.get("target_mode") == "log_price_per_sqm":
-        point = float(np.exp(bundle["point"].predict(row)[0]) * size)
-        low = float(np.exp(bundle["low"].predict(row)[0]) * size)
-        high = float(np.exp(bundle["high"].predict(row)[0]) * size)
+        base_point = float(np.exp(bundle["point"].predict(row)[0]) * size)
+        base_low = float(np.exp(bundle["low"].predict(row)[0]) * size)
+        base_high = float(np.exp(bundle["high"].predict(row)[0]) * size)
     else:
-        point = float(bundle["point"].predict(row)[0])
-        low = float(bundle["low"].predict(row)[0])
-        high = float(bundle["high"].predict(row)[0])
+        base_point = float(bundle["point"].predict(row)[0])
+        base_low = float(bundle["low"].predict(row)[0])
+        base_high = float(bundle["high"].predict(row)[0])
 
-    low = max(1.0, min(low, point * 0.94))
-    high = max(high, point * 1.06)
-    return point, low, high
+    point = base_point * finishing_multiplier
+    low = max(1.0, min(base_low * finishing_multiplier, point * 0.94))
+    high = max(base_high * finishing_multiplier, point * 1.06)
+    return point, low, high, base_point
 
 
 def inject_styles(lang: str):
@@ -311,6 +357,14 @@ div[data-testid="stVerticalBlockBorderWrapper"] {{
 .section-spacer {{
     height: 0.65rem;
 }}
+.photo-hint {{
+    font-size: 0.82rem;
+    color: #756B61;
+    margin: -0.35rem 0 0.65rem 0;
+    line-height: 1.55;
+    text-align: {text_align};
+    direction: {direction};
+}}
 div[data-baseweb="select"] > div,
 div[data-baseweb="input"] > div {{
     background-color: #FAF7F2 !important;
@@ -327,6 +381,12 @@ div[data-baseweb="select"] > div:focus-within,
 div[data-baseweb="input"] > div:focus-within {{
     border-color: #9A4D38 !important;
     box-shadow: 0 0 0 3px rgba(154, 77, 56, 0.12) !important;
+}}
+section[data-testid="stFileUploaderDropzone"] {{
+    background-color: #FAF7F2 !important;
+    border: 1.5px dashed #D7CBB9 !important;
+    border-radius: 14px !important;
+    padding: 0.9rem 1rem !important;
 }}
 div[data-testid="stWidgetLabel"] label p {{
     font-size: 0.84rem !important;
@@ -360,7 +420,6 @@ button[data-testid="stBaseButton-segmented_controlActive"] {{
     font-weight: 600 !important;
     padding: 0.38rem 0.95rem !important;
 }}
-/* Sleek minimal Language Switcher button */
 button[data-testid="stBaseButton-secondary"] {{
     border-radius: 999px !important;
     border: 1px solid #DDD3C6 !important;
@@ -379,7 +438,6 @@ button[data-testid="stBaseButton-secondary"]:hover {{
     color: #9A4D38 !important;
     background-color: #FCF9F5 !important;
 }}
-/* Primary CTA Button */
 button[data-testid="stBaseButton-primary"] {{
     background: linear-gradient(135deg, #9A4D38 0%, #7F3B29 100%) !important;
     color: #FFFFFF !important;
@@ -391,7 +449,7 @@ button[data-testid="stBaseButton-primary"] {{
     letter-spacing: 0.01em !important;
     box-shadow: 0 10px 24px -10px rgba(154, 77, 56, 0.55) !important;
     transition: transform 0.15s ease, box-shadow 0.2s ease !important;
-    margin-top: 0.5rem !important;
+    margin-top: 0.35rem !important;
 }}
 button[data-testid="stBaseButton-primary"]:hover {{
     transform: translateY(-1px) !important;
@@ -444,7 +502,59 @@ button[data-testid="stBaseButton-primary"]:hover {{
     font-size: 0.95rem;
     color: #CFC6BC;
     margin-top: 0.4rem;
-    margin-bottom: 1.35rem;
+    margin-bottom: 1.25rem;
+}}
+.vision-box {{
+    background: rgba(213, 181, 148, 0.12);
+    border: 1px solid rgba(213, 181, 148, 0.28);
+    border-radius: 14px;
+    padding: 0.95rem 1.05rem;
+    margin-bottom: 1.1rem;
+}}
+.vision-top {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}}
+.vision-title {{
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #E7C8A6;
+}}
+.vision-pill {{
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+}}
+.vision-summary {{
+    font-size: 0.84rem;
+    color: #EFE9E1;
+    line-height: 1.6;
+    margin-bottom: 0.55rem;
+}}
+.vision-tags {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}}
+.vision-tag {{
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 0.18rem 0.6rem;
+    font-size: 0.73rem;
+    color: #DDD4C9;
+}}
+.base-note {{
+    font-size: 0.76rem;
+    color: #B7ACA0;
+    margin-top: 0.5rem;
 }}
 .range-box {{
     background: rgba(255, 255, 255, 0.06);
@@ -565,7 +675,7 @@ details[data-testid="stExpander"] {{
     background: #FFFFFF !important;
     border: 1px solid #EAE3D9 !important;
     border-radius: 14px !important;
-    margin-top: 1rem !important;
+    margin-top: 0.85rem !important;
 }}
 </style>
 """
@@ -574,9 +684,19 @@ details[data-testid="stExpander"] {{
 
 artifact, opt = load_artifacts()
 
-# Language state
+# Session state defaults
 if "lang" not in st.session_state:
     st.session_state["lang"] = "ar"
+if "finishing_level" not in st.session_state:
+    st.session_state["finishing_level"] = "standard"
+if "selected_amenities" not in st.session_state:
+    st.session_state["selected_amenities"] = ["AC", "BA", "CP", "SE"]
+if "is_furnished_val" not in st.session_state:
+    st.session_state["is_furnished_val"] = False
+if "vision_result" not in st.session_state:
+    st.session_state["vision_result"] = None
+if "manual_gemini_key" not in st.session_state:
+    st.session_state["manual_gemini_key"] = ""
 
 # Top bar: Brand + sleek single-pill Language switcher
 nav_c1, nav_c2 = st.columns([5.2, 1.0], vertical_alignment="center")
@@ -631,6 +751,81 @@ with col_form:
         )
         mode_label = mode_val if mode_val else "sell"
 
+        # Optional Property Photo Vision Analysis
+        st.html(f'<div class="section-spacer"></div><div class="section-heading">{t["sec_photos"]}</div>')
+        st.html(f'<div class="photo-hint">{t["photos_hint"]}</div>')
+
+        uploaded_files = st.file_uploader(
+            t["upload_label"],
+            type=["jpg", "jpeg", "png", "webp"],
+            accept_multiple_files=True,
+            label_visibility="collapsed",
+        )
+
+        env_or_secret_key = resolve_gemini_key()
+        active_key = env_or_secret_key or st.session_state["manual_gemini_key"].strip()
+
+        if uploaded_files:
+            thumbs = st.columns(min(len(uploaded_files), 3))
+            for idx, uf in enumerate(uploaded_files[:3]):
+                with thumbs[idx]:
+                    st.image(uf, use_container_width=True)
+
+            if not env_or_secret_key:
+                with st.expander(t["key_expander"], expanded=(not bool(active_key))):
+                    manual_key = st.text_input(
+                        "Gemini API Key",
+                        value=st.session_state["manual_gemini_key"],
+                        type="password",
+                        placeholder=t["key_placeholder"],
+                        label_visibility="collapsed",
+                    )
+                    st.session_state["manual_gemini_key"] = manual_key
+                    active_key = manual_key.strip()
+                    st.caption(t["key_help"])
+
+            btn_c1, btn_c2 = st.columns([2, 1]) if st.session_state["vision_result"] else (st.container(), None)
+            with btn_c1:
+                if st.button(t["analyze_btn"], type="primary", use_container_width=True, key="analyze_photos_btn"):
+                    if not active_key:
+                        st.warning(t["err_no_key"])
+                    else:
+                        with st.spinner(t["analyzing"]):
+                            try:
+                                img_payload = [(f.name, f.getvalue()) for f in uploaded_files[:3]]
+                                res = analyze_property_images(img_payload, api_key=active_key)
+                                if not res["is_property_photo"]:
+                                    st.warning(t["err_not_prop"])
+                                else:
+                                    st.session_state["vision_result"] = res
+                                    st.session_state["finishing_level"] = res["finishing_level"]
+                                    st.session_state["is_furnished_val"] = res["is_furnished"]
+                                    merged_am = sorted(set(st.session_state["selected_amenities"]) | set(res["detected_amenities"]))
+                                    st.session_state["selected_amenities"] = merged_am
+                                    st.rerun()
+                            except RuntimeError as exc:
+                                msg = str(exc)
+                                if "QUOTA_EXCEEDED" in msg:
+                                    st.error(t["err_quota"])
+                                elif "INVALID_API_KEY" in msg:
+                                    st.error(t["err_invalid_key"])
+                                else:
+                                    st.error(t["err_generic"])
+                            except Exception:
+                                st.error(t["err_generic"])
+            if btn_c2 is not None:
+                with btn_c2:
+                    if st.button(t["clear_btn"], type="secondary", use_container_width=True, key="clear_vision_btn"):
+                        st.session_state["vision_result"] = None
+                        st.session_state["finishing_level"] = "standard"
+                        st.rerun()
+        elif st.session_state["vision_result"] is not None:
+            if st.button(t["clear_btn"], type="secondary", key="clear_vision_only_btn"):
+                st.session_state["vision_result"] = None
+                st.session_state["finishing_level"] = "standard"
+                st.rerun()
+
+        # Location Section
         st.html(f'<div class="section-spacer"></div><div class="section-heading">{t["sec_location"]}</div>')
 
         region_order = opt["region_order"]
@@ -683,6 +878,7 @@ with col_form:
         if not reg_info["in_dataset"]:
             st.html(f'<div class="soft-note">{t["geo_note"]}</div>')
 
+        # Property Specs Section
         st.html(f'<div class="section-spacer"></div><div class="section-heading">{t["sec_specs"]}</div>')
 
         prop_types = opt["property_types"]
@@ -699,41 +895,51 @@ with col_form:
         market_sector = opt["property_type_sector"].get(property_type, "Residential")
 
         with sp_r1_c2:
-            size = st.number_input(t["size"], min_value=15, max_value=3000, value=150, step=5)
+            finishing_level = st.selectbox(
+                t["finishing"],
+                options=FINISHING_ORDER,
+                index=FINISHING_ORDER.index(st.session_state["finishing_level"]),
+                format_func=lambda f: f"{FINISHING_LEVELS[f][lang]} ({FINISHING_LEVELS[f]['delta_label']})",
+                key="finishing_select",
+            )
+            st.session_state["finishing_level"] = finishing_level
 
-        sp_r2_c1, sp_r2_c2, sp_r2_c3 = st.columns([1, 1, 1], gap="medium")
+        sp_r2_c1, sp_r2_c2, sp_r2_c3 = st.columns(3, gap="medium")
         with sp_r2_c1:
-            bedrooms = st.number_input(t["bedrooms"], min_value=0, max_value=12, value=3, step=1)
+            size = st.number_input(t["size"], min_value=15, max_value=3000, value=150, step=5)
         with sp_r2_c2:
-            bathrooms = st.number_input(t["bathrooms"], min_value=1, max_value=12, value=2, step=1)
+            bedrooms = st.number_input(t["bedrooms"], min_value=0, max_value=12, value=3, step=1)
         with sp_r2_c3:
-            st.html('<div style="height: 1.55rem;"></div>')
-            is_furnished = st.toggle(t["furnished"], value=(mode_label == "rent"))
+            bathrooms = st.number_input(t["bathrooms"], min_value=1, max_value=12, value=2, step=1)
 
+        is_furnished = st.toggle(t["furnished"], key="is_furnished_val")
+
+        # Amenities Section
         st.html(f'<div class="section-spacer"></div><div class="section-heading">{t["sec_amenities"]}</div>')
 
         amenity_keys = opt["top_amenity_keys"]
         amenities_meta = opt["amenities"]
-        default_amenities = ["AC", "BA", "CP", "SE"]
 
         selected_amenity_list = st.pills(
             t["sec_amenities"],
             options=amenity_keys,
-            default=default_amenities,
             selection_mode="multi",
             format_func=lambda code: amenities_meta[code]["ar"] if lang == "ar" else amenities_meta[code]["en"],
             label_visibility="collapsed",
+            key="selected_amenities",
         )
         selected_set = set(selected_amenity_list or [])
         amenity_rank = len(selected_set)
 
         st.html('<div style="height: 0.35rem;"></div>')
-        predict_clicked = st.button(t["cta"], type="primary", use_container_width=True)
+        st.button(t["cta"], type="primary", use_container_width=True)
 
-# Always compute prediction live on first load or click for a seamless, responsive PropertyFinder feel!
+# Live Valuation Calculation
 lat = dist_info["lat"]
 lon = dist_info["lon"]
 dist_km = dist_info["distance_km"]
+finishing_meta = FINISHING_LEVELS[finishing_level]
+finishing_multiplier = float(finishing_meta["multiplier"])
 
 row_dict = {
     "property_type": property_type,
@@ -760,10 +966,9 @@ for code in amenity_keys:
 
 row_df = pd.DataFrame([row_dict])[artifact["feature_cols"]]
 bundle = artifact[mode_label]
-point, low, high = predict_price(bundle, row_df)
+point, low, high, base_point = predict_price(bundle, row_df, finishing_multiplier=finishing_multiplier)
 price_per_sqm = point / max(float(size), 1.0)
 
-# Marker position inside [low, high]
 span = max(high - low, 1.0)
 pct_pos = min(max((point - low) / span * 100.0, 12.0), 88.0)
 if lang == "ar":
@@ -777,6 +982,40 @@ dist_display = t["other_district"] if district == "Other" else district
 comp_display = t["standalone"] if compound == "Standalone" else compound
 unit_suffix = "" if mode_label == "sell" else f" {t['per_month']}"
 
+# Build optional Vision Assessment block inside the Valuation Card
+vision_html = ""
+vres = st.session_state.get("vision_result")
+if vres:
+    v_summary = vres["summary_ar"] if lang == "ar" else vres["summary_en"]
+    v_highlights = vres["highlights_ar"] if lang == "ar" else vres["highlights_en"]
+    tags_html = "".join(f'<span class="vision-tag">{h}</span>' for h in v_highlights)
+    base_line = (
+        f'<div class="base-note">{t["base_vs_adj"]}: {base_point:,.0f} {t["currency"]}</div>'
+        if finishing_multiplier != 1.0
+        else ""
+    )
+    vision_html = f"""
+    <div class="vision-box">
+        <div class="vision-top">
+            <span class="vision-title">{t['vision_badge_title']} · {finishing_meta[lang]} ({finishing_meta['delta_label']})</span>
+            <span class="vision-pill">{vres['finishing_score']}/10</span>
+        </div>
+        <div class="vision-summary">{v_summary}</div>
+        <div class="vision-tags">{tags_html}</div>
+        {base_line}
+    </div>
+    """
+elif finishing_multiplier != 1.0:
+    vision_html = f"""
+    <div class="vision-box">
+        <div class="vision-top">
+            <span class="vision-title">{t['finishing']}: {finishing_meta[lang]}</span>
+            <span class="vision-pill">{finishing_meta['delta_label']}</span>
+        </div>
+        <div class="base-note" style="margin-top:0;">{t['base_vs_adj']}: {base_point:,.0f} {t['currency']}</div>
+    </div>
+    """
+
 with col_result:
     st.html(
         f"""
@@ -784,6 +1023,7 @@ with col_result:
             <div class="val-eyebrow">{t['val_eyebrow']}</div>
             <div class="val-price">{point:,.0f} <span class="val-unit">{t['currency']}{unit_suffix}</span></div>
             <div class="val-short">{format_short_price(point, lang)}{unit_suffix}</div>
+            {vision_html}
             <div class="range-box">
                 <div class="range-title">{t['range_label']}</div>
                 <div class="range-track">
@@ -837,6 +1077,10 @@ with col_result:
             <div class="summary-row">
                 <span class="summary-k">{t['prop_type']}</span>
                 <span class="summary-v">{pt_display} · {size} {t['sqm_unit']}</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-k">{t['finishing']}</span>
+                <span class="summary-v">{finishing_meta[lang]} ({finishing_meta['delta_label']})</span>
             </div>
             <div class="summary-row">
                 <span class="summary-k">{t['bedrooms']} / {t['bathrooms']}</span>

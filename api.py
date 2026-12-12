@@ -2,24 +2,25 @@
 Aqario (عقاريو) Real Estate Valuation API — FastAPI Backend.
 
 Endpoints:
-- GET  /health   -> Service health check
-- GET  /options  -> All 27 Egyptian governorates + North Coast, cities, districts, compounds, amenities
-- POST /predict  -> Predict sale or monthly rent price, fair range (P15-P85), and price per m²
-- GET  /docs     -> Interactive Swagger API documentation
+- GET  /health         -> Service health check
+- GET  /options        -> All 27 Egyptian governorates + North Coast, cities, districts, compounds, amenities, finishing levels
+- POST /predict        -> Predict sale or monthly rent price (with optional finishing_level adjustment)
+- POST /analyze-image  -> Analyze 1-3 property photos via Gemini Vision to detect finishing, furnishing & amenities
+- GET  /docs           -> Interactive Swagger API documentation
 """
 
 import json
 from pathlib import Path
 from typing import Literal
 
-import joblib
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from model_loader import load_model_artifact
+from vision_analyzer import FINISHING_LEVELS, analyze_property_images
 
 BASE_DIR = Path(__file__).resolve().parent
 OPTIONS_PATH = BASE_DIR / "options_v2.json"
@@ -29,11 +30,10 @@ options = json.loads(OPTIONS_PATH.read_text(encoding="utf-8"))
 
 app = FastAPI(
     title="Aqario Real Estate Valuation API",
-    description="AI-powered property sale & monthly rent price estimation across all 27 Egyptian governorates + North Coast.",
-    version="2.0.0",
+    description="AI-powered property sale & monthly rent estimation + Vision photo finishing analysis across all 27 Egyptian governorates + North Coast.",
+    version="2.1.0",
 )
 
-# Allow Aqario frontend (React / Next.js / HTML / Flutter) to call this API directly
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -41,6 +41,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+FinishingType = Literal["core_and_shell", "semi_finished", "standard", "super_lux", "ultra_lux"]
 
 
 class PredictionRequest(BaseModel):
@@ -54,6 +56,10 @@ class PredictionRequest(BaseModel):
     bedrooms: int = Field(default=3, ge=0, le=15, description="Number of bedrooms")
     bathrooms: int = Field(default=2, ge=1, le=15, description="Number of bathrooms")
     is_furnished: bool = Field(default=False, description="Whether the property is furnished")
+    finishing_level: FinishingType = Field(
+        default="standard",
+        description="Finishing quality (can be auto-detected from POST /analyze-image)",
+    )
     amenities: list[str] = Field(
         default_factory=lambda: ["AC", "BA", "CP", "SE"],
         description="List of amenity codes from /options (e.g., AC, BA, CP, SE, SP, PG, SY)",
@@ -64,6 +70,9 @@ class PredictionResponse(BaseModel):
     listing_type: Literal["sell", "rent"]
     currency: str = "EGP"
     period: Literal["one_time", "monthly"]
+    base_price_egp: int
+    finishing_level: FinishingType
+    finishing_multiplier: float
     estimated_price_egp: int
     min_price_egp: int
     max_price_egp: int
@@ -101,9 +110,9 @@ def resolve_geo(region: str, city: str, district: str) -> tuple[float, float, fl
 def root():
     return {
         "service": "Aqario Real Estate Valuation API",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "docs": "/docs",
-        "endpoints": ["GET /health", "GET /options", "POST /predict"],
+        "endpoints": ["GET /health", "GET /options", "POST /predict", "POST /analyze-image"],
     }
 
 
@@ -112,13 +121,52 @@ def health():
     return {
         "status": "ok",
         "models": ["sell", "rent"],
+        "vision_enabled": True,
         "governorates_count": len(options["region_order"]),
     }
 
 
 @app.get("/options")
 def get_options():
-    return options
+    return {**options, "finishing_levels": FINISHING_LEVELS}
+
+
+@app.post("/analyze-image")
+async def analyze_image(
+    files: list[UploadFile] = File(..., description="Upload 1 to 3 property photos (JPG, PNG, WebP)"),
+    x_gemini_api_key: str | None = Header(default=None, description="Optional Gemini API key (falls back to GEMINI_API_KEY env var)"),
+):
+    if not files:
+        raise HTTPException(status_code=400, detail="Please upload at least 1 property image.")
+
+    img_payload: list[tuple[str, bytes]] = []
+    for f in files[:3]:
+        raw = await f.read()
+        if not raw:
+            continue
+        if len(raw) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail=f"Image '{f.filename}' exceeds 10 MB limit.")
+        img_payload.append((f.filename or "photo.jpg", raw))
+
+    if not img_payload:
+        raise HTTPException(status_code=400, detail="Uploaded files are empty.")
+
+    try:
+        return analyze_property_images(img_payload, api_key=x_gemini_api_key)
+    except ValueError as exc:
+        if "MISSING_API_KEY" in str(exc):
+            raise HTTPException(
+                status_code=503,
+                detail="GEMINI_API_KEY is not configured on the server (or pass X-Gemini-Api-Key header).",
+            )
+        raise HTTPException(status_code=400, detail=str(exc))
+    except RuntimeError as exc:
+        msg = str(exc)
+        if "INVALID_API_KEY" in msg:
+            raise HTTPException(status_code=401, detail="Invalid Gemini API key.")
+        if "QUOTA_EXCEEDED" in msg:
+            raise HTTPException(status_code=429, detail="Gemini API quota exceeded. Please try again later.")
+        raise HTTPException(status_code=502, detail=f"Vision analysis failed: {msg}")
 
 
 @app.post("/predict", response_model=PredictionResponse)
@@ -155,24 +203,29 @@ def predict(req: PredictionRequest):
     row_df = pd.DataFrame([row_dict])[artifact["feature_cols"]]
     bundle = artifact[req.listing_type]
     size = float(req.size)
+    finishing_mult = float(FINISHING_LEVELS[req.finishing_level]["multiplier"])
 
     if bundle.get("target_mode") == "log_price_per_sqm":
-        point = float(np.exp(bundle["point"].predict(row_df)[0]) * size)
-        low = float(np.exp(bundle["low"].predict(row_df)[0]) * size)
-        high = float(np.exp(bundle["high"].predict(row_df)[0]) * size)
+        base_point = float(np.exp(bundle["point"].predict(row_df)[0]) * size)
+        base_low = float(np.exp(bundle["low"].predict(row_df)[0]) * size)
+        base_high = float(np.exp(bundle["high"].predict(row_df)[0]) * size)
     else:
-        point = float(bundle["point"].predict(row_df)[0])
-        low = float(bundle["low"].predict(row_df)[0])
-        high = float(bundle["high"].predict(row_df)[0])
+        base_point = float(bundle["point"].predict(row_df)[0])
+        base_low = float(bundle["low"].predict(row_df)[0])
+        base_high = float(bundle["high"].predict(row_df)[0])
 
-    low = max(1.0, min(low, point * 0.94))
-    high = max(high, point * 1.06)
+    point = base_point * finishing_mult
+    low = max(1.0, min(base_low * finishing_mult, point * 0.94))
+    high = max(base_high * finishing_mult, point * 1.06)
     metrics = options["metrics"][req.listing_type]
 
     return PredictionResponse(
         listing_type=req.listing_type,
         currency="EGP",
         period="one_time" if req.listing_type == "sell" else "monthly",
+        base_price_egp=int(round(base_point)),
+        finishing_level=req.finishing_level,
+        finishing_multiplier=finishing_mult,
         estimated_price_egp=int(round(point)),
         min_price_egp=int(round(low)),
         max_price_egp=int(round(high)),
