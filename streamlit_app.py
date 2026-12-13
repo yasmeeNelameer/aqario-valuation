@@ -250,6 +250,71 @@ def inject_styles(lang: str):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
+@keyframes fadeSlideUp {{
+    0% {{
+        opacity: 0;
+        transform: translateY(18px);
+    }}
+    100% {{
+        opacity: 1;
+        transform: translateY(0);
+    }}
+}}
+@keyframes cardEntrance {{
+    0% {{
+        opacity: 0;
+        transform: translateY(22px) scale(0.985);
+    }}
+    100% {{
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }}
+}}
+@keyframes ambientGlow {{
+    0% {{
+        opacity: 0.7;
+        transform: scale(1) translate(0, 0);
+    }}
+    100% {{
+        opacity: 1;
+        transform: scale(1.18) translate(10px, 12px);
+    }}
+}}
+@keyframes barGrow {{
+    0% {{
+        transform: scaleX(0.15);
+        opacity: 0.35;
+    }}
+    100% {{
+        transform: scaleX(1);
+        opacity: 0.92;
+    }}
+}}
+@keyframes dotHalo {{
+    0%, 100% {{
+        box-shadow: 0 0 0 0 rgba(231, 200, 166, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    }}
+    50% {{
+        box-shadow: 0 0 0 7px rgba(231, 200, 166, 0), 0 2px 10px rgba(0, 0, 0, 0.45);
+    }}
+}}
+@keyframes priceReveal {{
+    0% {{
+        opacity: 0;
+        transform: translateY(8px);
+    }}
+    100% {{
+        opacity: 1;
+        transform: translateY(0);
+    }}
+}}
+@media (prefers-reduced-motion: reduce) {{
+    *, *::before, *::after {{
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }}
+}}
 #MainMenu, footer, header[data-testid="stHeader"], div[data-testid="stToolbar"], div[data-testid="stDecoration"] {{
     display: none !important;
     visibility: hidden !important;
@@ -279,6 +344,7 @@ h1, h2, h3, h4, p, label, span, div, button, input {{
     align-items: center;
     gap: 0.75rem;
     direction: {direction};
+    animation: fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }}
 .brand-mark {{
     width: 40px;
@@ -295,6 +361,11 @@ h1, h2, h3, h4, p, label, span, div, button, input {{
     justify-content: center;
     flex-shrink: 0;
     box-shadow: 0 6px 14px -8px rgba(31, 29, 26, 0.55);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}}
+.brand-mark:hover {{
+    transform: translateY(-2px) rotate(-2deg);
+    box-shadow: 0 10px 20px -8px rgba(31, 29, 26, 0.65);
 }}
 .brand-name {{
     font-size: 1.2rem;
@@ -313,6 +384,7 @@ h1, h2, h3, h4, p, label, span, div, button, input {{
     margin-bottom: 1.85rem;
     text-align: {text_align};
     direction: {direction};
+    animation: fadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
 }}
 .eyebrow {{
     font-size: 0.86rem;
@@ -344,6 +416,12 @@ div[data-testid="stVerticalBlockBorderWrapper"] {{
     border-radius: 20px !important;
     padding: 1.55rem 1.65rem !important;
     box-shadow: 0 12px 32px -18px rgba(31, 29, 26, 0.14) !important;
+    animation: cardEntrance 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}}
+div[data-testid="stVerticalBlockBorderWrapper"]:hover {{
+    box-shadow: 0 18px 40px -20px rgba(31, 29, 26, 0.2) !important;
+    border-color: #DCD1C3 !important;
 }}
 .section-heading {{
     font-size: 0.94rem;
@@ -406,6 +484,12 @@ section[data-testid="stFileUploaderDropzone"] {{
     border: 1.5px dashed #CBBBA6 !important;
     border-radius: 14px !important;
     padding: 0.95rem 1.05rem !important;
+    transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.2s ease;
+}}
+section[data-testid="stFileUploaderDropzone"]:hover {{
+    border-color: #9A4D38 !important;
+    background-color: #FCF9F4 !important;
+    transform: translateY(-1px);
 }}
 section[data-testid="stFileUploaderDropzone"] span,
 section[data-testid="stFileUploaderDropzone"] small {{
@@ -431,6 +515,7 @@ button[data-testid="stBaseButton-pills"] {{
 button[data-testid="stBaseButton-pills"]:hover {{
     border-color: #B5A490 !important;
     background-color: #F2ECE3 !important;
+    transform: translateY(-1.5px) !important;
 }}
 button[data-testid="stBaseButton-pillsActive"] {{
     border-radius: 999px !important;
@@ -456,6 +541,11 @@ button[data-testid="stBaseButton-secondary"]:hover {{
     border-color: #9A4D38 !important;
     color: #9A4D38 !important;
     background-color: #FFFFFF !important;
+    transform: translateY(-1.5px) !important;
+}}
+button[data-testid="stBaseButton-secondary"]:active,
+button[data-testid="stBaseButton-primary"]:active {{
+    transform: scale(0.985) !important;
 }}
 /* Active Buy/Rent & Primary CTA Button */
 button[data-testid="stBaseButton-primary"] {{
@@ -505,17 +595,24 @@ div.st-key-analyze_photos_btn button {{
     overflow: hidden;
     text-align: {text_align};
     direction: {direction};
+    animation: cardEntrance 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+}}
+.val-card:hover {{
+    transform: translateY(-3px);
+    box-shadow: 0 28px 55px -22px rgba(31, 29, 26, 0.55);
 }}
 .val-card::after {{
     content: "";
     position: absolute;
     top: -60px;
     {"left" if is_rtl else "right"}: -60px;
-    width: 190px;
-    height: 190px;
+    width: 195px;
+    height: 195px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(196, 154, 114, 0.24) 0%, rgba(196, 154, 114, 0) 70%);
+    background: radial-gradient(circle, rgba(196, 154, 114, 0.28) 0%, rgba(196, 154, 114, 0) 70%);
     pointer-events: none;
+    animation: ambientGlow 6.5s ease-in-out infinite alternate;
 }}
 .val-eyebrow {{
     font-size: 0.84rem;
@@ -532,6 +629,7 @@ div.st-key-analyze_photos_btn button {{
     line-height: 1.15;
     margin: 0;
     letter-spacing: -0.01em;
+    animation: priceReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
 }}
 .val-unit {{
     font-size: 1.05rem;
@@ -628,6 +726,8 @@ div.st-key-analyze_photos_btn button {{
     background: linear-gradient(90deg, #B58A63 0%, #E7C8A6 50%, #B58A63 100%);
     border-radius: 999px;
     opacity: 0.92;
+    transform-origin: {"right" if is_rtl else "left"} center;
+    animation: barGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
 }}
 .range-dot {{
     position: absolute;
@@ -637,7 +737,8 @@ div.st-key-analyze_photos_btn button {{
     background: #FFFFFF;
     border: 3px solid #9A4D38;
     border-radius: 50%;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    animation: dotHalo 2.8s ease-in-out infinite;
+    transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), right 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }}
 .range-nums {{
     display: flex;
@@ -664,6 +765,12 @@ div.st-key-analyze_photos_btn button {{
     border: 1px solid rgba(255, 255, 255, 0.13);
     border-radius: 12px;
     padding: 0.9rem 1rem;
+    transition: background-color 0.22s ease, transform 0.22s ease, border-color 0.22s ease;
+}}
+.val-stat:hover {{
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(231, 200, 166, 0.35);
+    transform: translateY(-2px);
 }}
 .val-stat-lbl {{
     font-size: 0.82rem;
@@ -685,14 +792,26 @@ div.st-key-analyze_photos_btn button {{
     text-align: {text_align};
     direction: {direction};
     box-shadow: 0 10px 26px -18px rgba(31, 29, 26, 0.12);
+    animation: cardEntrance 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}}
+.prop-summary-card:hover {{
+    transform: translateY(-2px);
+    box-shadow: 0 16px 34px -20px rgba(31, 29, 26, 0.18);
+    border-color: #D8CBB9;
 }}
 .summary-row {{
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.56rem 0;
+    padding: 0.56rem 0.35rem;
     border-bottom: 1px solid #F1EAE1;
+    border-radius: 8px;
     font-size: 0.94rem;
+    transition: background-color 0.18s ease;
+}}
+.summary-row:hover {{
+    background-color: #FAF7F2;
 }}
 .summary-row:last-child {{
     border-bottom: none;
@@ -791,8 +910,8 @@ st.html(
     """
 )
 
-# Main Two-Column Asymmetric Layout
-col_form, col_result = st.columns([1.35, 1.0], gap="large")
+# Main Two-Column Asymmetric Layout — vertically centered so valuation & summary cards balance the form
+col_form, col_result = st.columns([1.35, 1.0], gap="large", vertical_alignment="center")
 
 with col_form:
     with st.container(border=True):
