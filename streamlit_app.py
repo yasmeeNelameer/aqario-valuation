@@ -62,19 +62,19 @@ COPY = {
         "sell": "شراء / بيع",
         "rent": "إيجار شهري",
         "sec_photos": "تحليل صور العقار (اختياري)",
-        "photos_hint": "ارفعي صورة أو حتى 3 صور للعقار ليقوم الذكاء الاصطناعي بتحديد مستوى التشطيب والفرش والمرافق وتعديل السعر تلقائياً.",
-        "upload_label": "اختاري صور العقار (JPG / PNG / WebP)",
+        "photos_hint": "ارفع صورة أو حتى 3 صور للعقار ليقوم الذكاء الاصطناعي بتحديد مستوى التشطيب والفرش والمرافق وتعديل السعر تلقائياً.",
+        "upload_label": "اختر صور العقار (JPG / PNG / WebP)",
         "analyze_btn": "تحليل الصور وتحديث التقييم",
         "clear_btn": "إلغاء تحليل الصور",
         "analyzing": "جاري تحليل الصور وتقييم التشطيب...",
         "key_expander": "إعداد مفتاح التحليل البصري (Gemini API Key)",
-        "key_placeholder": "الصقي مفتاح Gemini API هنا للتجربة...",
-        "key_help": "احصلي على مفتاح مجاني بدون كارت من aistudio.google.com/apikey — وعند النشر أضيفيه في Streamlit Secrets باسم GEMINI_API_KEY.",
-        "err_no_key": "لتحليل الصور، أضيفي مفتاح GEMINI_API_KEY في إعدادات Streamlit Secrets أو في خانة المفتاح أعلاه.",
+        "key_placeholder": "الصق مفتاح Gemini API هنا للتجربة...",
+        "key_help": "احصل على مفتاح مجاني بدون كارت من aistudio.google.com/apikey — وعند النشر أضفه في Streamlit Secrets باسم GEMINI_API_KEY.",
+        "err_no_key": "لتحليل الصور، أضف مفتاح GEMINI_API_KEY في إعدادات Streamlit Secrets أو في خانة المفتاح أعلاه.",
         "err_not_prop": "الصورة المرفوعة لا تبدو كصورة لعقار — يرجى رفع صورة واضحة للغرف أو الواجهة أو التشطيب.",
-        "err_quota": "تم تجاوز الحد المجاني المؤقت لمفتاح Gemini API — حاولي بعد دقيقة أو استخدمي مفتاحاً آخر.",
-        "err_invalid_key": "مفتاح Gemini API غير صالح — تأكدي من نسخه بشكل صحيح.",
-        "err_generic": "تعذّر تحليل الصورة حالياً — حاولي مرة أخرى.",
+        "err_quota": "تم تجاوز الحد المجاني المؤقت لمفتاح Gemini API — حاول بعد دقيقة أو استخدم مفتاحاً آخر.",
+        "err_invalid_key": "مفتاح Gemini API غير صالح — تأكد من نسخه بشكل صحيح.",
+        "err_generic": "تعذّر تحليل الصورة حالياً — حاول مرة أخرى.",
         "sec_location": "الموقع",
         "sec_specs": "مواصفات العقار",
         "sec_amenities": "المرافق والكماليات",
@@ -248,7 +248,7 @@ def inject_styles(lang: str):
     css_raw = f"""
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 #MainMenu, footer, header[data-testid="stHeader"], div[data-testid="stToolbar"], div[data-testid="stDecoration"] {{
     display: none !important;
@@ -258,6 +258,7 @@ html, body, [data-testid="stAppViewContainer"], .stApp {{
     background-color: #FAF8F5 !important;
     color: #1F1D1A !important;
     font-family: {body_font} !important;
+    font-weight: {600 if is_rtl else 500};
     direction: {direction};
 }}
 .block-container {{
@@ -267,7 +268,7 @@ html, body, [data-testid="stAppViewContainer"], .stApp {{
     padding-left: 2rem !important;
     padding-right: 2rem !important;
 }}
-h1, h2, h3, h4, p, label, span, div {{
+h1, h2, h3, h4, p, label, span, div, button, input {{
     font-family: {body_font};
 }}
 .stMarkdown, .stSelectbox, .stNumberInput, .stRadio, .stToggle, .stExpander {{
@@ -280,15 +281,15 @@ h1, h2, h3, h4, p, label, span, div {{
     direction: {direction};
 }}
 .brand-mark {{
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border-radius: 10px;
     background: linear-gradient(145deg, #2B2521 0%, #1C1816 100%);
     border: 1px solid #3D352F;
     color: #E7D2B8;
     font-family: 'Cormorant Garamond', 'Cairo', serif;
-    font-size: 1.25rem;
-    font-weight: 700;
+    font-size: 1.3rem;
+    font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -296,16 +297,17 @@ h1, h2, h3, h4, p, label, span, div {{
     box-shadow: 0 6px 14px -8px rgba(31, 29, 26, 0.55);
 }}
 .brand-name {{
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
     color: #1F1D1A;
     line-height: 1.15;
 }}
 .brand-sub {{
-    font-size: 0.76rem;
-    color: #7A7167;
-    letter-spacing: 0.02em;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #524A42;
+    letter-spacing: 0.01em;
 }}
 .editorial-header {{
     margin-bottom: 1.85rem;
@@ -313,9 +315,9 @@ h1, h2, h3, h4, p, label, span, div {{
     direction: {direction};
 }}
 .eyebrow {{
-    font-size: 0.76rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #9A4D38;
     margin-bottom: 0.5rem;
@@ -323,137 +325,175 @@ h1, h2, h3, h4, p, label, span, div {{
 .editorial-title {{
     font-family: {display_font} !important;
     font-size: {headline_size};
-    font-weight: {headline_weight};
+    font-weight: 800;
     color: #1F1D1A;
-    line-height: 1.22;
+    line-height: 1.24;
     margin: 0 0 0.65rem 0;
 }}
 .editorial-sub {{
-    font-size: 0.98rem;
-    color: #6B635B;
-    max-width: 680px;
-    line-height: 1.65;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #433C35;
+    max-width: 720px;
+    line-height: 1.7;
     margin: {"0 0 0 auto" if is_rtl else "0"};
 }}
 div[data-testid="stVerticalBlockBorderWrapper"] {{
     background: #FFFFFF !important;
-    border: 1px solid #EAE3D9 !important;
+    border: 1px solid #E5DDD2 !important;
     border-radius: 20px !important;
-    padding: 1.5rem 1.6rem !important;
-    box-shadow: 0 12px 32px -18px rgba(31, 29, 26, 0.12) !important;
+    padding: 1.55rem 1.65rem !important;
+    box-shadow: 0 12px 32px -18px rgba(31, 29, 26, 0.14) !important;
 }}
 .section-heading {{
-    font-size: 0.82rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #8C7E70;
-    margin: 0.2rem 0 0.85rem 0;
-    padding-bottom: 0.45rem;
-    border-bottom: 1px solid #F2ECE4;
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #4E453D;
+    margin: 0.25rem 0 0.9rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1.5px solid #EFE8DF;
     text-align: {text_align};
     direction: {direction};
 }}
 .section-spacer {{
-    height: 0.65rem;
+    height: 0.7rem;
+}}
+.mode-label-title {{
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #2B2521;
+    margin-bottom: 0.55rem;
+    text-align: {text_align};
+    direction: {direction};
 }}
 .photo-hint {{
-    font-size: 0.82rem;
-    color: #756B61;
-    margin: -0.35rem 0 0.65rem 0;
-    line-height: 1.55;
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: #3F3831;
+    margin: -0.25rem 0 0.75rem 0;
+    line-height: 1.65;
     text-align: {text_align};
     direction: {direction};
 }}
 div[data-baseweb="select"] > div,
 div[data-baseweb="input"] > div {{
     background-color: #FAF7F2 !important;
-    border: 1px solid #E4DCD1 !important;
+    border: 1.5px solid #DFD5C8 !important;
     border-radius: 11px !important;
-    min-height: 44px !important;
+    min-height: 46px !important;
+    font-weight: 600 !important;
+    color: #1F1D1A !important;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}}
+div[data-baseweb="select"] span,
+div[data-baseweb="input"] input {{
+    font-weight: 600 !important;
+    font-size: 0.94rem !important;
+    color: #1F1D1A !important;
 }}
 div[data-baseweb="select"] > div:hover,
 div[data-baseweb="input"] > div:hover {{
-    border-color: #C7B9A7 !important;
+    border-color: #BFB09D !important;
 }}
 div[data-baseweb="select"] > div:focus-within,
 div[data-baseweb="input"] > div:focus-within {{
     border-color: #9A4D38 !important;
-    box-shadow: 0 0 0 3px rgba(154, 77, 56, 0.12) !important;
+    box-shadow: 0 0 0 3px rgba(154, 77, 56, 0.14) !important;
 }}
 section[data-testid="stFileUploaderDropzone"] {{
     background-color: #FAF7F2 !important;
-    border: 1.5px dashed #D7CBB9 !important;
+    border: 1.5px dashed #CBBBA6 !important;
     border-radius: 14px !important;
-    padding: 0.9rem 1rem !important;
+    padding: 0.95rem 1.05rem !important;
+}}
+section[data-testid="stFileUploaderDropzone"] span,
+section[data-testid="stFileUploaderDropzone"] small {{
+    font-weight: 600 !important;
+    color: #3E3730 !important;
 }}
 div[data-testid="stWidgetLabel"] label p {{
-    font-size: 0.84rem !important;
-    font-weight: 600 !important;
-    color: #463F39 !important;
-    margin-bottom: 0.25rem !important;
+    font-size: 0.93rem !important;
+    font-weight: 700 !important;
+    color: #26211D !important;
+    margin-bottom: 0.3rem !important;
 }}
-button[data-testid="stBaseButton-pills"],
-button[data-testid="stBaseButton-segmented_control"] {{
+button[data-testid="stBaseButton-pills"] {{
     border-radius: 999px !important;
-    border: 1px solid #E3DBD0 !important;
+    border: 1.5px solid #DDD3C5 !important;
     background-color: #FAF7F2 !important;
-    color: #463F39 !important;
-    font-size: 0.84rem !important;
-    font-weight: 500 !important;
-    padding: 0.38rem 0.95rem !important;
+    color: #2B2521 !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    padding: 0.42rem 1rem !important;
     transition: all 0.18s ease !important;
 }}
-button[data-testid="stBaseButton-pills"]:hover,
-button[data-testid="stBaseButton-segmented_control"]:hover {{
-    border-color: #C7B9A7 !important;
-    background-color: #F3EDE4 !important;
+button[data-testid="stBaseButton-pills"]:hover {{
+    border-color: #B5A490 !important;
+    background-color: #F2ECE3 !important;
 }}
-button[data-testid="stBaseButton-pillsActive"],
-button[data-testid="stBaseButton-segmented_controlActive"] {{
+button[data-testid="stBaseButton-pillsActive"] {{
     border-radius: 999px !important;
-    border: 1px solid #231F1D !important;
+    border: 1.5px solid #231F1D !important;
     background-color: #231F1D !important;
     color: #FAF8F5 !important;
-    font-size: 0.84rem !important;
-    font-weight: 600 !important;
-    padding: 0.38rem 0.95rem !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    padding: 0.42rem 1rem !important;
 }}
 button[data-testid="stBaseButton-secondary"] {{
-    border-radius: 999px !important;
-    border: 1px solid #DDD3C6 !important;
-    background-color: #FFFFFF !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #D9CEC0 !important;
+    background-color: #FAF7F2 !important;
     color: #2B2521 !important;
-    font-size: 0.82rem !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.03em !important;
-    padding: 0.42rem 1.05rem !important;
-    min-height: 36px !important;
-    box-shadow: 0 4px 12px -8px rgba(31, 29, 26, 0.25) !important;
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    padding: 0.55rem 1.1rem !important;
+    min-height: 44px !important;
     transition: all 0.18s ease !important;
 }}
 button[data-testid="stBaseButton-secondary"]:hover {{
     border-color: #9A4D38 !important;
     color: #9A4D38 !important;
-    background-color: #FCF9F5 !important;
+    background-color: #FFFFFF !important;
 }}
+/* Active Buy/Rent & Primary CTA Button */
 button[data-testid="stBaseButton-primary"] {{
-    background: linear-gradient(135deg, #9A4D38 0%, #7F3B29 100%) !important;
-    color: #FFFFFF !important;
-    border: none !important;
+    background: linear-gradient(135deg, #2B2521 0%, #1F1B18 100%) !important;
+    color: #FAF8F5 !important;
+    border: 1.5px solid #2B2521 !important;
     border-radius: 12px !important;
-    padding: 0.8rem 1.5rem !important;
-    font-size: 1rem !important;
-    font-weight: 600 !important;
+    padding: 0.65rem 1.35rem !important;
+    min-height: 44px !important;
+    font-size: 0.96rem !important;
+    font-weight: 700 !important;
     letter-spacing: 0.01em !important;
-    box-shadow: 0 10px 24px -10px rgba(154, 77, 56, 0.55) !important;
+    box-shadow: 0 8px 20px -10px rgba(31, 29, 26, 0.5) !important;
     transition: transform 0.15s ease, box-shadow 0.2s ease !important;
-    margin-top: 0.35rem !important;
 }}
 button[data-testid="stBaseButton-primary"]:hover {{
     transform: translateY(-1px) !important;
-    box-shadow: 0 14px 28px -10px rgba(154, 77, 56, 0.65) !important;
+    background: linear-gradient(135deg, #9A4D38 0%, #7F3B29 100%) !important;
+    border-color: #9A4D38 !important;
+    box-shadow: 0 12px 24px -10px rgba(154, 77, 56, 0.6) !important;
+}}
+/* Keep language toggle sleek rounded pill */
+div.st-key-lang_switch_btn button {{
+    border-radius: 999px !important;
+    background-color: #FFFFFF !important;
+    min-height: 38px !important;
+    padding: 0.42rem 1.1rem !important;
+    font-size: 0.86rem !important;
+    box-shadow: 0 4px 12px -8px rgba(31, 29, 26, 0.25) !important;
+}}
+/* Terracotta accent on main submit & analyze CTAs */
+div.st-key-main_cta_btn button,
+div.st-key-analyze_photos_btn button {{
+    background: linear-gradient(135deg, #9A4D38 0%, #7F3B29 100%) !important;
+    border-color: #9A4D38 !important;
+    padding: 0.82rem 1.5rem !important;
+    font-size: 1.02rem !important;
+    box-shadow: 0 10px 24px -10px rgba(154, 77, 56, 0.55) !important;
 }}
 .val-card {{
     background: linear-gradient(180deg, #231F1D 0%, #2F2823 100%);
@@ -478,15 +518,15 @@ button[data-testid="stBaseButton-primary"]:hover {{
     pointer-events: none;
 }}
 .val-eyebrow {{
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #D5B594;
+    color: #E3C3A1;
     margin-bottom: 0.65rem;
 }}
 .val-price {{
-    font-size: 2.3rem;
+    font-size: 2.35rem;
     font-weight: 800;
     color: #FFFFFF;
     line-height: 1.15;
@@ -494,21 +534,22 @@ button[data-testid="stBaseButton-primary"]:hover {{
     letter-spacing: -0.01em;
 }}
 .val-unit {{
-    font-size: 1rem;
-    font-weight: 500;
-    color: #D5B594;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #E3C3A1;
 }}
 .val-short {{
-    font-size: 0.95rem;
-    color: #CFC6BC;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #E4DDD4;
     margin-top: 0.4rem;
     margin-bottom: 1.25rem;
 }}
 .vision-box {{
-    background: rgba(213, 181, 148, 0.12);
-    border: 1px solid rgba(213, 181, 148, 0.28);
+    background: rgba(213, 181, 148, 0.14);
+    border: 1px solid rgba(213, 181, 148, 0.34);
     border-radius: 14px;
-    padding: 0.95rem 1.05rem;
+    padding: 1rem 1.1rem;
     margin-bottom: 1.1rem;
 }}
 .vision-top {{
@@ -516,26 +557,26 @@ button[data-testid="stBaseButton-primary"]:hover {{
     justify-content: space-between;
     align-items: center;
     gap: 0.5rem;
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.45rem;
 }}
 .vision-title {{
-    font-size: 0.75rem;
+    font-size: 0.84rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    color: #E7C8A6;
+    color: #F0D4B4;
 }}
 .vision-pill {{
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.16);
     color: #FFFFFF;
     border-radius: 999px;
-    padding: 0.15rem 0.6rem;
-    font-size: 0.74rem;
+    padding: 0.18rem 0.65rem;
+    font-size: 0.8rem;
     font-weight: 700;
 }}
 .vision-summary {{
-    font-size: 0.84rem;
-    color: #EFE9E1;
-    line-height: 1.6;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #F5F0EA;
+    line-height: 1.65;
     margin-bottom: 0.55rem;
 }}
 .vision-tags {{
@@ -544,34 +585,37 @@ button[data-testid="stBaseButton-primary"]:hover {{
     gap: 0.4rem;
 }}
 .vision-tag {{
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 999px;
-    padding: 0.18rem 0.6rem;
-    font-size: 0.73rem;
-    color: #DDD4C9;
+    padding: 0.22rem 0.68rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #EFE8DF;
 }}
 .base-note {{
-    font-size: 0.76rem;
-    color: #B7ACA0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #D7CEC3;
     margin-top: 0.5rem;
 }}
 .range-box {{
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 14px;
-    padding: 1rem 1.1rem;
+    padding: 1.05rem 1.15rem;
     margin-bottom: 1.15rem;
 }}
 .range-title {{
-    font-size: 0.8rem;
-    color: #CFC6BC;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #EAE3DA;
     margin-bottom: 0.7rem;
 }}
 .range-track {{
     position: relative;
     height: 7px;
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.18);
     border-radius: 999px;
     margin: 0.45rem 0 0.85rem 0;
 }}
@@ -583,13 +627,13 @@ button[data-testid="stBaseButton-primary"]:hover {{
     right: 0;
     background: linear-gradient(90deg, #B58A63 0%, #E7C8A6 50%, #B58A63 100%);
     border-radius: 999px;
-    opacity: 0.88;
+    opacity: 0.92;
 }}
 .range-dot {{
     position: absolute;
     top: 50%;
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     background: #FFFFFF;
     border: 3px solid #9A4D38;
     border-radius: 50%;
@@ -599,15 +643,16 @@ button[data-testid="stBaseButton-primary"]:hover {{
     display: flex;
     justify-content: space-between;
     gap: 0.5rem;
-    font-size: 0.82rem;
+    font-size: 0.88rem;
 }}
 .range-col-lbl {{
-    font-size: 0.72rem;
-    color: #A99E93;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #CFC6BC;
 }}
 .range-col-val {{
-    font-weight: 700;
-    color: #FAF8F5;
+    font-weight: 800;
+    color: #FFFFFF;
 }}
 .val-grid {{
     display: grid;
@@ -615,26 +660,27 @@ button[data-testid="stBaseButton-primary"]:hover {{
     gap: 0.75rem;
 }}
 .val-stat {{
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.13);
     border-radius: 12px;
-    padding: 0.85rem 0.95rem;
+    padding: 0.9rem 1rem;
 }}
 .val-stat-lbl {{
-    font-size: 0.74rem;
-    color: #B7ACA0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #D7CFC5;
     margin-bottom: 0.25rem;
 }}
 .val-stat-num {{
-    font-size: 1.05rem;
-    font-weight: 700;
+    font-size: 1.12rem;
+    font-weight: 800;
     color: #FFFFFF;
 }}
 .prop-summary-card {{
     background: #FFFFFF;
-    border: 1px solid #EAE3D9;
+    border: 1px solid #E5DDD2;
     border-radius: 18px;
-    padding: 1.3rem 1.45rem;
+    padding: 1.35rem 1.5rem;
     margin-top: 1rem;
     text-align: {text_align};
     direction: {direction};
@@ -644,38 +690,45 @@ button[data-testid="stBaseButton-primary"]:hover {{
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0.52rem 0;
-    border-bottom: 1px solid #F3EDE5;
-    font-size: 0.88rem;
+    padding: 0.56rem 0;
+    border-bottom: 1px solid #F1EAE1;
+    font-size: 0.94rem;
 }}
 .summary-row:last-child {{
     border-bottom: none;
     padding-bottom: 0;
 }}
 .summary-k {{
-    color: #7D746A;
+    color: #544C44;
+    font-weight: 700;
 }}
 .summary-v {{
     color: #1F1D1A;
-    font-weight: 600;
+    font-weight: 700;
 }}
 .soft-note {{
     background: #FBF5EE;
-    border: 1px solid #EAD8C3;
+    border: 1.5px solid #E3CCA9;
     border-radius: 12px;
-    padding: 0.75rem 1rem;
-    font-size: 0.82rem;
-    color: #7D5333;
+    padding: 0.8rem 1.05rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #6B4423;
     margin: 0.5rem 0 0.75rem 0;
-    line-height: 1.55;
+    line-height: 1.6;
     text-align: {text_align};
     direction: {direction};
 }}
 details[data-testid="stExpander"] {{
     background: #FFFFFF !important;
-    border: 1px solid #EAE3D9 !important;
+    border: 1px solid #E5DDD2 !important;
     border-radius: 14px !important;
     margin-top: 0.85rem !important;
+}}
+details[data-testid="stExpander"] summary p {{
+    font-weight: 700 !important;
+    font-size: 0.92rem !important;
+    color: #2B2521 !important;
 }}
 </style>
 """
@@ -687,6 +740,8 @@ artifact, opt = load_artifacts()
 # Session state defaults
 if "lang" not in st.session_state:
     st.session_state["lang"] = "ar"
+if "listing_mode_val" not in st.session_state:
+    st.session_state["listing_mode_val"] = "sell"
 if "finishing_level" not in st.session_state:
     st.session_state["finishing_level"] = "standard"
 if "selected_amenities" not in st.session_state:
@@ -741,15 +796,31 @@ col_form, col_result = st.columns([1.35, 1.0], gap="large")
 
 with col_form:
     with st.container(border=True):
-        # Listing Type Segmented Toggle
-        mode_val = st.segmented_control(
-            t["mode_label"],
-            options=["sell", "rent"],
-            default="sell",
-            format_func=lambda x: t["sell"] if x == "sell" else t["rent"],
-            key="listing_mode",
-        )
-        mode_label = mode_val if mode_val else "sell"
+        # Clean symmetrical Buy / Monthly Rent toggle buttons (fixes RTL segmented border glitch)
+        st.html(f'<div class="mode-label-title">{t["mode_label"]}</div>')
+        mode_c1, mode_c2 = st.columns(2, gap="small")
+        cur_mode = st.session_state["listing_mode_val"]
+        with mode_c1:
+            if st.button(
+                t["sell"],
+                type="primary" if cur_mode == "sell" else "secondary",
+                use_container_width=True,
+                key="mode_sell_btn",
+            ):
+                if cur_mode != "sell":
+                    st.session_state["listing_mode_val"] = "sell"
+                    st.rerun()
+        with mode_c2:
+            if st.button(
+                t["rent"],
+                type="primary" if cur_mode == "rent" else "secondary",
+                use_container_width=True,
+                key="mode_rent_btn",
+            ):
+                if cur_mode != "rent":
+                    st.session_state["listing_mode_val"] = "rent"
+                    st.rerun()
+        mode_label = st.session_state["listing_mode_val"]
 
         # Optional Property Photo Vision Analysis
         st.html(f'<div class="section-spacer"></div><div class="section-heading">{t["sec_photos"]}</div>')
@@ -932,7 +1003,7 @@ with col_form:
         amenity_rank = len(selected_set)
 
         st.html('<div style="height: 0.35rem;"></div>')
-        st.button(t["cta"], type="primary", use_container_width=True)
+        st.button(t["cta"], type="primary", use_container_width=True, key="main_cta_btn")
 
 # Live Valuation Calculation
 lat = dist_info["lat"]
